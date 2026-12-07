@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAUUSD AI Pro - Gold Chart Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .gold-gradient { background: linear-gradient(135deg, #f59e0b, #fbbf24, #d97706); }
+    .card { background-color: #131b2e; border: 1px solid #1e293b; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Navbar -->
+  <header class="border-b border-slate-800 bg-[#0f1626] sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🪙</span>
+        <div>
+          <h1 id="brandTitle" class="font-bold text-lg text-amber-400 leading-tight">XAUUSD AI Pro</h1>
+          <p class="text-[11px] text-slate-400">Gold Chart AI Analyzer</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" id="langBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold hover:bg-slate-700">EN</button>
+        <button onclick="openProModal()" id="proBadge" class="px-3 py-1.5 rounded-lg gold-gradient text-slate-950 text-xs font-bold shadow">👑 PRO</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-5 space-y-5">
+
+    <!-- Ad Banner Slot (ለነፃ ተጠቃሚዎች ብቻ የሚታይ) -->
+    <div id="adBanner" class="card rounded-xl p-3 text-center border-dashed border-amber-500/40">
+      <p class="text-[11px] text-slate-400 mb-1">ማስታወቂያ / Advertisement</p>
+      <!-- ADSTERRA_AD_CODE_HERE -->
+      <div class="bg-slate-900/70 rounded-lg py-4 px-3 text-xs text-amber-300">
+        📢 እዚህ ቦታ ላይ የድርጅትዎን ማስታወቂያ ወይም የAdsterra ኮድ ያስገቡ
+      </div>
+    </div>
+
+    <!-- Usage Counter -->
+    <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+      <span id="usageText">የቀረ ነፃ ትንተና: 3 / 3</span>
+      <span id="statusText" class="text-amber-400 font-semibold">Free Plan</span>
+    </div>
+
+    <!-- Upload & Settings Card -->
+    <div class="card rounded-2xl p-5 space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" data-am="ስትራቴጂ" data-en="Strategy">ስትራቴጂ</label>
+          <select id="strategy" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+            <option value="SMC / ICT">SMC / ICT</option>
+            <option value="MSNR (Malaysian SNR)">MSNR (Malaysian SNR)</option>
+            <option value="Price Action">Price Action</option>
+            <option value="Supply & Demand">Supply & Demand</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" data-am="ታይምፍሬም" data-en="Timeframe">ታይምፍሬም</label>
+          <select id="timeframe" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+            <option value="M5">M5</option>
+            <option value="M15" selected>M15</option>
+            <option value="H1">H1</option>
+            <option value="H4">H4</option>
+            <option value="D1">D1</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- File Upload Box -->
+      <div class="relative border-2 border-dashed border-slate-700 hover:border-amber-400 rounded-2xl p-6 text-center transition">
+        <input type="file" id="chartInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="handleImageUpload(event)" />
+        <div id="uploadPrompt">
+          <div class="text-3xl mb-2">📈</div>
+          <p class="text-sm font-semibold" data-am="የXAUUSD ቻርት ፎቶ እዚህ ይጫኑ" data-en="Upload XAUUSD Chart Screenshot">የXAUUSD ቻርት ፎቶ እዚህ ይጫኑ</p>
+          <p class="text-xs text-slate-400 mt-1">TradingView / MT5 (PNG, JPG, WEBP)</p>
+        </div>
+        <img id="previewImg" class="hidden max-h-64 mx-auto rounded-xl border border-slate-700" alt="Chart Preview" />
+      </div>
+
+      <button id="analyzeBtn" onclick="analyzeChart()" class="w-full py-3.5 rounded-xl gold-gradient text-slate-950 font-bold text-sm shadow-lg hover:opacity-95 transition disabled:opacity-50">
+        ⚡ አናሊስስ ጀምር (Analyze Chart)
+      </button>
+    </div>
+
+    <!-- Result Card -->
+    <div id="resultCard" class="hidden card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <span id="signalBadge" class="px-3 py-1 rounded-lg font-extrabold text-sm">BUY</span>
+          <span id="trendBadge" class="ml-2 text-xs text-slate-300"></span>
+        </div>
+        <button onclick="copySignal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">📋 ኮፒ</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+          <p class="text-[11px] text-slate-400">ENTRY</p>
+          <p id="resEntry" class="text-lg font-bold text-amber-400">-</p>
+        </div>
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-red-900/40">
+          <p class="text-[11px] text-red-400">STOP LOSS (SL)</p>
+          <p id="resSL" class="text-lg font-bold text-red-400">-</p>
+        </div>
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-emerald-900/40">
+          <p class="text-[11px] text-emerald-400">TAKE PROFIT 1</p>
+          <p id="resTP1" class="text-lg font-bold text-emerald-400">-</p>
+        </div>
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-emerald-900/40">
+          <p class="text-[11px] text-emerald-400">TAKE PROFIT 2</p>
+          <p id="resTP2" class="text-lg font-bold text-emerald-400">-</p>
+        </div>
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-emerald-900/40">
+          <p class="text-[11px] text-emerald-400">TAKE PROFIT 3</p>
+          <p id="resTP3" class="text-lg font-bold text-emerald-400">-</p>
+        </div>
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+          <p class="text-[11px] text-slate-400">RISK : REWARD</p>
+          <p id="resRR" class="text-lg font-bold text-sky-400">-</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/60 p-4 rounded-xl text-sm text-slate-200 whitespace-pre-line" id="resReason"></div>
+
+      <!-- Auto XAUUSD Lot Size Calculator -->
+      <div class="border-t border-slate-800 pt-4">
+        <h3 class="text-xs font-bold text-amber-400 mb-2">🧮 Auto XAUUSD Lot Size Calculator</h3>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="number" id="accountBalance" value="100" oninput="calcLot()" placeholder="Balance ($)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+          <input type="number" id="riskPercent" value="1" oninput="calcLot()" placeholder="Risk (%)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2 text-center">
+            <span class="text-[10px] text-slate-400 block">Lot Size</span>
+            <span id="lotResult" class="text-sm font-bold text-amber-400">0.01</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Affiliate / Partner Cards -->
+    <div class="grid sm:grid-cols-2 gap-3">
+      <a id="brokerLink" href="https://www.exness.com" target="_blank" class="card rounded-xl p-4 hover:border-amber-400/60 transition flex items-center justify-between">
+        <div>
+          <p class="text-xs text-amber-400 font-bold">🔥 Recommended Broker</p>
+          <p class="text-sm font-semibold mt-0.5">Exness Zero Spread (XAUUSD)</p>
+          <p class="text-[11px] text-slate-400">ፈጣን Deposit/Withdraw ለወርቅ ትሬዲንግ</p>
+        </div>
+        <span class="text-lg">↗</span>
+      </a>
+      <a id="propLink" href="https://fundednext.com" target="_blank" class="card rounded-xl p-4 hover:border-amber-400/60 transition flex items-center justify-between">
+        <div>
+          <p class="text-xs text-emerald-400 font-bold">💼 Prop Firm Partner</p>
+          <p class="text-sm font-semibold mt-0.5">FundedNext Challenge</p>
+          <p class="text-[11px] text-slate-400">በ15% Profit Share ፈንድድ አካውንት ይጀምሩ</p>
+        </div>
+        <span class="text-lg">↗</span>
+      </a>
+    </div>
+
+  </main>
+
+  <!-- PRO Upgrade Modal -->
+  <div id="proModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="card rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="font-bold text-amber-400 text-lg">👑 ወደ PRO አሳድግ</h2>
+        <button onclick="closeProModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300">ያልተገደበ የXAUUSD AI ትንተና + ከማስታወቂያ ነፃ (999 ETB / በወር)</p>
+      <div class="bg-slate-900 rounded-xl p-3 text-xs space-y-1.5 border border-slate-800">
+        <p>📱 <strong>Telebirr:</strong> <span id="payTelebirr">09XXXXXXXX</span></p>
+        <p>🏦 <strong>CBE:</strong> <span id="payCbe">1000XXXXXXXXX</span></p>
+        <p>💲 <strong>USDT (TRC20):</strong> <span id="payUsdt">TXXXXXXXXXXXXXXXX</span></p>
+      </div>
+      <a id="tgLink" href="https://t.me/your_username" target="_blank" class="block text-center w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">
+        📩 ደረሰኝ በቴሌግራም ላክ (VIP ኮድ ለማግኘት)
+      </a>
+      <div class="flex gap-2 pt-2 border-t border-slate-800">
+        <input type="text" id="vipCodeInput" placeholder="VIP ኮድ ያስገቡ (ለምሳሌ PRO2026)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+        <button onclick="activatePro()" class="px-4 py-2 rounded-lg gold-gradient text-slate-950 font-bold text-xs">ክፈት</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ⚙️ የባለቤት ቅንብር (እዚህ ላይ የራስህን ቀይር)
+    // ==========================================
+    const CONFIG = {
+      brandName: "XAUUSD AI Pro",
+      telebirr: "0911000000",
+      cbe: "1000123456789",
+      usdt: "TYourTRC20WalletAddressHere",
+      telegramUrl: "https://t.me/your_telegram_username",
+      brokerAffiliateUrl: "https://www.exness.com/?partner=YOUR_ID",
+      propFirmAffiliateUrl: "https://fundednext.com/?ref=YOUR_ID",
+      vipCode: "PRO2026",
+      freeDailyLimit: 3
+    };
+
+    // Apply Config
+    document.getElementById("brandTitle").innerText = CONFIG.brandName;
+    document.getElementById("payTelebirr").innerText = CONFIG.telebirr;
+    document.getElementById("payCbe").innerText = CONFIG.cbe;
+    document.getElementById("payUsdt").innerText = CONFIG.usdt;
+    document.getElementById("tgLink").href = CONFIG.telegramUrl;
+    document.getElementById("brokerLink").href = CONFIG.brokerAffiliateUrl;
+    document.getElementById("propLink").href = CONFIG.propFirmAffiliateUrl;
+
+    let currentLang = "am";
+    let base64Image = null;
+    let lastSignal = null;
+
+    function isPro() { return localStorage.getItem("isPro") === "true"; }
+
+    function getTodayUsage() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem("usageDate") !== today) {
+        localStorage.setItem("usageDate", today);
+        localStorage.setItem("usageCount", "0");
+      }
+      return parseInt(localStorage.getItem("usageCount") || "0");
+    }
+
+    function updateUIStatus() {
+      if (isPro()) {
+        document.getElementById("adBanner").classList.add("hidden");
+        document.getElementById("usageText").innerText = "ያልተገደበ ትንተና (Unlimited)";
+        document.getElementById("statusText").innerText = "👑 PRO Active";
+      } else {
+        const left = Math.max(0, CONFIG.freeDailyLimit - getTodayUsage());
+        document.getElementById("usageText").innerText = `የቀረ ነፃ ትንተና: ${left} / ${CONFIG.freeDailyLimit}`;
+      }
+    }
+    updateUIStatus();
+
+    function toggleLang() {
+      currentLang = currentLang === "am" ? "en" : "am";
+      document.getElementById("langBtn").innerText = currentLang === "am" ? "EN" : "አማ";
+      document.querySelectorAll("[data-am]").forEach(el => {
+        el.innerText = el.getAttribute(`data-${currentLang}`);
+      });
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxDim = 1280;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          base64Image = dataUrl.split(",")[1];
+          document.getElementById("previewImg").src = dataUrl;
+          document.getElementById("previewImg").classList.remove("hidden");
+          document.getElementById("uploadPrompt").classList.add("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function analyzeChart() {
+      if (!base64Image) { alert("እባክዎ በመጀመሪያ የXAUUSD ቻርት ፎቶ ይምረጡ!"); return; }
+      if (!isPro() && getTodayUsage() >= CONFIG.freeDailyLimit) { openProModal(); return; }
+
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+      btn.innerText = "⏳ AI እየተነትን ነው...";
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image_base64: base64Image,
+            mime_type: "image/jpeg",
+            strategy: document.getElementById("strategy").value,
+            timeframe: document.getElementById("timeframe").value,
+            lang: currentLang
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Error");
+
+        if (!isPro()) {
+          localStorage.setItem("usageCount", String(getTodayUsage() + 1));
+          updateUIStatus();
+        }
+
+        lastSignal = data;
+        renderResult(data);
+      } catch (err) {
+        alert("ስህተት ተፈጥሯል: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "⚡ አናሊስስ ጀምር (Analyze Chart)";
+      }
+    }
+
+    function renderResult(d) {
+      document.getElementById("resultCard").classList.remove("hidden");
+      const badge = document.getElementById("signalBadge");
+      badge.innerText = d.signal;
+      badge.className = "px-3 py-1 rounded-lg font-extrabold text-sm " +
+        (d.signal === "BUY" ? "bg-emerald-500/20 text-emerald-400" :
+         d.signal === "SELL" ? "bg-red-500/20 text-red-400" : "bg-amber-500/20 text-amber-400");
+
+      document.getElementById("trendBadge").innerText = d.trend || "";
+      document.getElementById("resEntry").innerText = d.entry || "-";
+      document.getElementById("resSL").innerText = d.sl || "-";
+      document.getElementById("resTP1").innerText = d.tp1 || "-";
+      document.getElementById("resTP2").innerText = d.tp2 || "-";
+      document.getElementById("resTP3").innerText = d.tp3 || "-";
+      document.getElementById("resRR").innerText = d.rr || "-";
+      document.getElementById("resReason").innerText = d.reason || "";
+      calcLot();
+    }
+
+    function calcLot() {
+      if (!lastSignal) return;
+      const entry = parseFloat(lastSignal.entry);
+      const sl = parseFloat(lastSignal.sl);
+      const bal = parseFloat(document.getElementById("accountBalance").value) || 0;
+      const risk = parseFloat(document.getElementById("riskPercent").value) || 0;
+      const diff = Math.abs(entry - sl);
+      if (diff > 0 && bal > 0 && risk > 0) {
+        const riskUsd = bal * (risk / 100);
+        const lot = riskUsd / (diff * 100);
+        document.getElementById("lotResult").innerText = Math.max(0.01, lot).toFixed(2);
+      }
+    }
+
+    function copySignal() {
+      if (!lastSignal) return;
+      const txt = `XAUUSD ${lastSignal.signal}\nEntry: ${lastSignal.entry}\nSL: ${lastSignal.sl}\nTP1: ${lastSignal.tp1}\nTP2: ${lastSignal.tp2}\nTP3: ${lastSignal.tp3}\nR:R: ${lastSignal.rr}`;
+      navigator.clipboard.writeText(txt);
+      alert("ሲግናሉ ኮፒ ተደርጓል!");
+    }
+
+    function openProModal() { document.getElementById("proModal").classList.remove("hidden"); }
+    function closeProModal() { document.getElementById("proModal").classList.add("hidden"); }
+    function activatePro() {
+      if (document.getElementById("vipCodeInput").value.trim() === CONFIG.vipCode) {
+        localStorage.setItem("isPro", "true");
+        updateUIStatus();
+        closeProModal();
+        alert("🎉 እንኳን ደስ አለዎት! PRO ተከፍቷል።");
+      } else {
+        alert("የተሳሳተ ኮድ ነው።");
+      }
+    }
+  </script>
+</body>
+</html>
